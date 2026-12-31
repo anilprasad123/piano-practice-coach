@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Piano Practice Coach</title>
+  <!-- Load Tailwind CSS for responsive layout & clean modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom font & base styling for a warm-neutral, futuristic studio feel */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #111318;
+      color: #f3f4f6;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Interactive Piano Keyboard Styling */
+    .piano-wrapper {
+      position: relative;
+      width: 100%;
+      height: clamp(170px, 28vw, 240px);
+      display: flex;
+      background: #0a0c10;
+      padding: 8px 8px 12px 8px;
+      border-radius: 16px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.7), 0 12px 32px rgba(0, 0, 0, 0.45);
+      touch-action: none;
+    }
+
+    .white-key {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, #fcfcfd 0%, #f1f3f5 85%, #e2e6ea 100%);
+      border: 1px solid #cbd2d9;
+      border-radius: 0 0 10px 10px;
+      margin: 0 1.5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      cursor: pointer;
+      transition: transform 0.05s ease, background 0.05s ease, box-shadow 0.05s ease;
+      box-shadow: 0 4px 0 #b8c2cc;
+      z-index: 1;
+    }
+
+    .white-key .key-label {
+      font-size: clamp(9px, 1.3vw, 12px);
+      font-weight: 700;
+      color: #6b7280;
+      pointer-events: none;
+    }
+
+    .white-key.active {
+      background: linear-gradient(180deg, #67e8f9 0%, #22d3ee 65%, #06b6d4 100%);
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0891b2, 0 0 22px rgba(34, 211, 238, 0.55);
+      border-color: #0891b2;
+    }
+
+    .white-key.active .key-label {
+      color: #083344;
+    }
+
+    .white-key.active-replay {
+      background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 75%, #d97706 100%);
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #b45309, 0 0 22px rgba(245, 158, 11, 0.55);
+      border-color: #b45309;
+    }
+
+    .white-key.active-replay .key-label {
+      color: #451a03;
+    }
+
+    .black-key {
+      position: absolute;
+      top: 8px;
+      height: 60%;
+      background: linear-gradient(180deg, #2b2f38 0%, #17191f 85%, #0f1115 100%);
+      border: 1px solid #090a0d;
+      border-radius: 0 0 7px 7px;
+      z-index: 3;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 6px;
+      box-shadow: 0 4px 0 #050608, 0 6px 10px rgba(0, 0, 0, 0.5);
+      transition: transform 0.05s ease, background 0.05s ease, box-shadow 0.05s ease;
+    }
+
+    .black-key .key-label {
+      font-size: 9px;
+      font-weight: 600;
+      color: #9ca3af;
+      pointer-events: none;
+    }
+
+    .black-key.active {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 85%, #0369a1 100%);
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #075985, 0 0 18px rgba(56, 189, 248, 0.7);
+      border-color: #38bdf8;
+    }
+
+    .black-key.active .key-label {
+      color: #ffffff;
+    }
+
+    .black-key.active-replay {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 85%, #b45309 100%);
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #78350f, 0 0 18px rgba(251, 191, 36, 0.7);
+      border-color: #fbbf24;
+    }
+
+    .black-key.active-replay .key-label {
+      color: #1f2937;
+    }
+
+    /* Custom Scrollbar for Log */
+    .log-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .log-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 999px;
+    }
+    .log-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    /* Pulse indicator for recording */
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .rec-dot {
+      animation: recPulse 1.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-white">
+
+  <!-- Main App Container -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
+
+    <!-- Header & MIDI Connection Bar -->
+    <header class="bg-[#181b22] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <!-- Piano Icon SVG -->
+          <svg class="w-6 h-6 text-[#0b1120]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-9 16H5V5h2v9h1v5zm4 0h-2v-5h1V5h1v9h1v5zm5 0h-3v-5h1V5h2v14z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+            Piano Practice Coach
+          </h1>
+          <p class="text-xs sm:text-sm text-gray-400">
+            Zero-install MIDI practice logger &amp; replay studio
+          </p>
+        </div>
+      </div>
+
+      <!-- MIDI Connection Controls -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="midiStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <span id="midiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="midiStatusText">Waiting for MIDI</span>
+        </span>
+
+        <select id="midiDeviceSelect" class="hidden bg-[#111318] border border-white/15 text-gray-200 text-xs sm:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-cyan-400 max-w-[200px] truncate" aria-label="Select MIDI Input Device">
+        </select>
+
+        <button id="connectMidiBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-cyan-400 hover:bg-cyan-300 active:scale-95 text-[#082f49] transition shadow-lg shadow-cyan-400/20 cursor-pointer">
+          Connect MIDI Keyboard
+        </button>
+
+        <button id="muteLiveBtn" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/5 hover:bg-white/10 active:scale-95 text-gray-200 border border-white/10 transition flex items-center gap-2 cursor-pointer" title="Mute browser audio for live MIDI input (useful if your digital piano has built-in speakers)">
+          <span id="muteIcon">🔊</span>
+          <span id="muteLabel" class="hidden sm:inline">Live Audio: On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast / Inline Message Banner (replaces alert()) -->
+    <div id="toastBanner" class="hidden bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+      <span id="toastText"></span>
+      <button id="toastCloseBtn" class="text-indigo-300 hover:text-white font-bold px-2 py-0.5 rounded-lg cursor-pointer">&times;</button>
+    </div>
+
+    <!-- Active Practice Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-[#181b22] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Total Notes</span>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statTotalNotes" class="font-mono-num text-2xl sm:text-3xl font-bold text-white">0</span>
+          <span class="text-xs text-gray-500">played</span>
+        </div>
+      </div>
+
+      <div class="bg-[#181b22] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Active Time</span>
+          <span id="autoPauseBadge" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">PAUSED</span>
+        </div>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statActiveTime" class="font-mono-num text-2xl sm:text-3xl font-bold text-cyan-300">0:00</span>
+          <span class="text-xs text-gray-500">active</span>
+        </div>
+      </div>
+
+      <div class="bg-[#181b22] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Avg Velocity</span>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statAvgVel" class="font-mono-num text-2xl sm:text-3xl font-bold text-amber-300">--</span>
+          <span class="text-xs text-gray-500">/ 127</span>
+        </div>
+      </div>
+
+      <div class="bg-[#181b22] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Clean Streak</span>
+        <div class="mt-1 flex items-baseline gap-1.5">
+          <span id="statStreak" class="font-mono-num text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+          <span class="text-xs text-gray-500">notes</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Interactive Keyboard Card -->
+    <section class="bg-[#181b22] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-bold text-gray-200">Interactive Keyboard (C3 – C5)</span>
+          <span id="outOfRangeBadge" class="hidden px-2.5 py-1 rounded-full text-xs font-mono-num font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+            MIDI: --
+          </span>
+        </div>
+        <span class="text-[11px] sm:text-xs text-gray-400">
+          Tap keys or play your USB/Bluetooth MIDI keyboard
+        </span>
+      </div>
+
+      <!-- 2-Octave Piano Rendered Dynamically by JS -->
+      <div id="pianoContainer" class="piano-wrapper" role="application" aria-label="2-octave interactive piano keyboard"></div>
+    </section>
+
+    <!-- Recorder & Replay Controls + Playback Progress -->
+    <section class="bg-[#181b22] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Primary Action Buttons (Large Touch Targets) -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="recordBtn" class="px-5 py-3 rounded-xl text-sm font-bold bg-rose-500 hover:bg-rose-400 active:scale-95 text-white transition shadow-lg shadow-rose-500/20 flex items-center gap-2 cursor-pointer">
+            <span id="recordBtnDot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <span id="recordBtnLabel">Start Recording</span>
+          </button>
+
+          <button id="replayBtn" disabled class="px-5 py-3 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 disabled:bg-white/5 disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed active:scale-95 text-[#451a03] transition shadow-lg shadow-amber-400/20 flex items-center gap-2 cursor-pointer">
+            <span id="replayBtnIcon">▶</span>
+            <span id="replayBtnLabel">Replay Session</span>
+          </button>
+        </div>
+
+        <!-- Secondary Utility Buttons -->
+        <div class="flex items-center gap-2">
+          <button id="clearBtn" disabled class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-white/5 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-gray-200 border border-white/10 transition cursor-pointer">
+            Clear Session
+          </button>
+
+          <button id="exportBtn" disabled class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-indigo-200 border border-indigo-400/30 transition cursor-pointer">
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Visual Replay Progress Bar -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between text-xs text-gray-400 font-mono-num">
+          <span id="playbackStatusText">Ready to record or replay</span>
+          <span id="playbackTimeText">0:00 / 0:00</span>
+        </div>
+        <div class="w-full h-2.5 bg-[#0f1116] rounded-full overflow-hidden border border-white/5">
+          <div id="playbackProgressBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 to-amber-400 rounded-full transition-[width] duration-75"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Rolling Event Log -->
+    <section class="bg-[#181b22] border border-white/10 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-gray-200">Live Note Event Log</h2>
+        <span id="eventCountLabel" class="text-xs font-mono-num text-gray-400">0 events</span>
+      </div>
+      <div id="eventLogList" class="log-scroll max-h-48 overflow-y-auto flex flex-col gap-1.5 pr-1">
+        <div id="emptyLogMessage" class="text-xs sm:text-sm text-gray-500 py-6 text-center border border-dashed border-white/10 rounded-xl">
+          Press <strong>Start Recording</strong> and play a few notes on your MIDI keyboard or the on-screen keys!
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy Footer -->
+    <footer class="text-center text-[11px] text-gray-500 pb-4">
+      100% local &amp; COPPA-safe — no accounts, no cloud uploads, zero external tracking. Everything runs in your browser.
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * Piano Practice Coach — Single-File PWA Prototype
+     * Architecture:
+     *  1. Utility helpers (MIDI note <-> name/frequency, formatting)
+     *  2. Web Audio API Synthesizer (warm electric-piano/marimba envelope)
+     *  3. Interactive 2-Octave Piano UI (C3 = 48 to C5 = 72)
+     *  4. Unified Note Pipeline (handles live MIDI, on-screen keys, and Replay)
+     *  5. Web MIDI API Manager (device discovery, hot-swap, selection)
+     *  6. Session Recorder, Auto-Pausing Active Timer & Stats Engine
+     *  7. One-Tap Replay Scheduler & JSON Exporter
+     */
+
+    // =========================================================================
+    // 1. CONSTANTS & HELPERS
+    // =========================================================================
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const MIN_KEY_MIDI = 48; // C3
+    const MAX_KEY_MIDI = 72; // C5
+    const AUTO_PAUSE_MS = 5000; // Pause active playing timer after 5s of silence
+
+    function midiToNoteName(midi) {
+      const note = NOTE_NAMES[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return `${note}${octave}`;
+    }
+
+    function midiToFrequency(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function isBlackKey(midi) {
+      const mod = midi % 12;
+      return mod === 1 || mod === 3 || mod === 6 || mod === 8 || mod === 10;
+    }
+
+    function formatTimeSec(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function formatOffsetSec(ms) {
+      return `+${(ms / 1000).toFixed(2)}s`;
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      midiAccess: null,
+      activeInput: null,
+      liveAudioMuted: false,
+
+      // Recording state
+      isRecording: false,
+      recordStartTime: 0,
+      events: [], // Array of { note, name, velocity, type: 'on'|'off', timeMs }
+
+      // Active timer & stats
+      activeTimeMs: 0,
+      lastTimerTick: 0,
+      lastNoteActivityTime: 0,
+      isAutoPaused: false,
+      totalNoteOns: 0,
+      velocitySum: 0,
+      cleanStreak: 0,
+      heldNotes: new Set(),
+
+      // Replay state
+      isReplaying: false,
+      replayTimers: [],
+      replayStartTime: 0,
+      replayDurationMs: 0,
+      replayRafId: null
+    };
+
+    // DOM References
+    const dom = {
+      midiStatusBadge: document.getElementById('midiStatusBadge'),
+      midiStatusDot: document.getElementById('midiStatusDot'),
+      midiStatusText: document.getElementById('midiStatusText'),
+      midiDeviceSelect: document.getElementById('midiDeviceSelect'),
+      connectMidiBtn: document.getElementById('connectMidiBtn'),
+      muteLiveBtn: document.getElementById('muteLiveBtn'),
+      muteIcon: document.getElementById('muteIcon'),
+      muteLabel: document.getElementById('muteLabel'),
+
+      toastBanner: document.getElementById('toastBanner'),
+      toastText: document.getElementById('toastText'),
+      toastCloseBtn: document.getElementById('toastCloseBtn'),
+
+      statTotalNotes: document.getElementById('statTotalNotes'),
+      statActiveTime: document.getElementById('statActiveTime'),
+      autoPauseBadge: document.getElementById('autoPauseBadge'),
+      statAvgVel: document.getElementById('statAvgVel'),
+      statStreak: document.getElementById('statStreak'),
+
+      pianoContainer: document.getElementById('pianoContainer'),
+      outOfRangeBadge: document.getElementById('outOfRangeBadge'),
+
+      recordBtn: document.getElementById('recordBtn'),
+      recordBtnDot: document.getElementById('recordBtnDot'),
+      recordBtnLabel: document.getElementById('recordBtnLabel'),
+      replayBtn: document.getElementById('replayBtn'),
+      replayBtnIcon: document.getElementById('replayBtnIcon'),
+      replayBtnLabel: document.getElementById('replayBtnLabel'),
+      clearBtn: document.getElementById('clearBtn'),
+      exportBtn: document.getElementById('exportBtn'),
+
+      playbackStatusText: document.getElementById('playbackStatusText'),
+      playbackTimeText: document.getElementById('playbackTimeText'),
+      playbackProgressBar: document.getElementById('playbackProgressBar'),
+
+      eventLogList: document.getElementById('eventLogList'),
+      eventCountLabel: document.getElementById('eventCountLabel'),
+      emptyLogMessage: document.getElementById('emptyLogMessage')
+    };
+
+    function showToast(message) {
+      dom.toastText.textContent = message;
+      dom.toastBanner.classList.remove('hidden');
+    }
+
+    dom.toastCloseBtn.addEventListener('click', () => {
+      dom.toastBanner.classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 3. WEB AUDIO API SYNTHESIZER (Warm Electric Piano / Marimba Tone)
+    // =========================================================================
+    let audioCtx = null;
+    const activeVoices = new Map(); // midi -> { stop() }
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function synthNoteOn(midi, velocity = 90) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      // Retrigger cleanly if already sounding
+      if (activeVoices.has(midi)) {
+        synthNoteOff(midi);
+      }
+
+      const now = ctx.currentTime;
+      const freq = midiToFrequency(midi);
+      const gainLevel = Math.max(0.08, Math.min(1, velocity / 127)) * 0.32;
+
+      // Master voice gain with warm attack/decay envelope
+      const voiceGain = ctx.createGain();
+      voiceGain.gain.setValueAtTime(0.0001, now);
+      voiceGain.gain.linearRampToValueAtTime(gainLevel, now + 0.012);
+      voiceGain.gain.exponentialRampToValueAtTime(gainLevel * 0.45, now + 0.25);
+      voiceGain.connect(ctx.destination);
+
+      // Fundamental sine oscillator (warm body)
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc1.connect(voiceGain);
+
+      // Soft triangle overtone (gentle electric-piano bell chime)
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.setValueAtTime(gainLevel * 0.28, now);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc2.connect(overtoneGain);
+      overtoneGain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+
+      activeVoices.set(midi, {
+        stop: () => {
+          const stopTime = ctx.currentTime;
+          voiceGain.gain.cancelScheduledValues(stopTime);
+          voiceGain.gain.setValueAtTime(Math.max(0.0001, voiceGain.gain.value), stopTime);
+          voiceGain.gain.exponentialRampToValueAtTime(0.0001, stopTime + 0.18);
+          osc1.stop(stopTime + 0.2);
+          osc2.stop(stopTime + 0.2);
+        }
+      });
+    }
+
+    function synthNoteOff(midi) {
+      const voice = activeVoices.get(midi);
+      if (voice) {
+        try {
+          voice.stop();
+        } catch (e) {
+          // Ignore already stopped oscillators
+        }
+        activeVoices.delete(midi);
+      }
+    }
+
+    function stopAllSynthVoices() {
+      activeVoices.forEach((_, midi) => synthNoteOff(midi));
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE 2-OCTAVE PIANO KEYBOARD (C3 – C5)
+    // =========================================================================
+    const keyElements = new Map(); // midi -> HTMLElement
+
+    function buildPianoKeyboard() {
+      dom.pianoContainer.innerHTML = '';
+      keyElements.clear();
+
+      // Count white keys to position black keys accurately using percentages
+      const whiteMidis = [];
+      for (let m = MIN_KEY_MIDI; m <= MAX_KEY_MIDI; m++) {
+        if (!isBlackKey(m)) whiteMidis.push(m);
+      }
+      const whiteWidthPct = 100 / whiteMidis.length;
+
+      // Render White Keys
+      whiteMidis.forEach((midi) => {
+        const key = document.createElement('div');
+        key.className = 'white-key';
+        key.dataset.midi = midi;
+        key.setAttribute('aria-label', midiToNoteName(midi));
+
+        const label = document.createElement('span');
+        label.className = 'key-label';
+        label.textContent = midiToNoteName(midi);
+        key.appendChild(label);
+
+        attachPointerHandlers(key, midi);
+        dom.pianoContainer.appendChild(key);
+        keyElements.set(midi, key);
+      });
+
+      // Render Black Keys positioned between adjacent white keys
+      let whiteIndex = 0;
+      for (let m = MIN_KEY_MIDI; m <= MAX_KEY_MIDI; m++) {
+        if (!isBlackKey(m)) {
+          whiteIndex++;
+        } else {
+          const key = document.createElement('div');
+          key.className = 'black-key';
+          key.dataset.midi = m;
+          key.setAttribute('aria-label', midiToNoteName(m));
+
+          const bwPct = whiteWidthPct * 0.62;
+          const leftPct = (whiteIndex * whiteWidthPct) - (bwPct / 2);
+          key.style.width = `${bwPct}%`;
+          key.style.left = `calc(${leftPct}% + 1px)`;
+
+          const label = document.createElement('span');
+          label.className = 'key-label';
+          label.textContent = NOTE_NAMES[m % 12];
+          key.appendChild(label);
+
+          attachPointerHandlers(key, m);
+          dom.pianoContainer.appendChild(key);
+          keyElements.set(m, key);
+        }
+      }
+    }
+
+    function attachPointerHandlers(element, midi) {
+      let isPressed = false;
+
+      const onDown = (e) => {
+        e.preventDefault();
+        if (isPressed) return;
+        isPressed = true;
+        // Generate natural velocity variation for touch/mouse fallback
+        const velocity = 82 + Math.floor(Math.random() * 18);
+        handleNoteEvent(midi, velocity, 'on', 'touch');
+      };
+
+      const onUp = (e) => {
+        e.preventDefault();
+        if (!isPressed) return;
+        isPressed = false;
+        handleNoteEvent(midi, 0, 'off', 'touch');
+      };
+
+      element.addEventListener('pointerdown', onDown);
+      element.addEventListener('pointerup', onUp);
+      element.addEventListener('pointerleave', onUp);
+      element.addEventListener('pointercancel', onUp);
+    }
+
+    function setKeyVisualState(midi, isOn, mode = 'live') {
+      const el = keyElements.get(midi);
+      const cls = mode === 'replay' ? 'active-replay' : 'active';
+
+      if (el) {
+        if (isOn) {
+          el.classList.add(cls);
+        } else {
+          el.classList.remove('active', 'active-replay');
+        }
+      } else if (isOn) {
+        // Highlight notes played outside C3–C5
+        dom.outOfRangeBadge.textContent = `MIDI: ${midiToNoteName(midi)} (${midi})`;
+        dom.outOfRangeBadge.classList.remove('hidden');
+      }
+    }
+
+    function clearAllKeyHighlights() {
+      keyElements.forEach((el) => {
+        el.classList.remove('active', 'active-replay');
+      });
+      dom.outOfRangeBadge.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. UNIFIED NOTE EVENT PIPELINE (MIDI, On-Screen Keys, Replay)
+    // =========================================================================
+    function handleNoteEvent(midi, velocity, type, source = 'midi') {
+      const now = performance.now();
+      const name = midiToNoteName(midi);
+
+      // 1. Visual feedback
+      const visualMode = source === 'replay' ? 'replay' : 'live';
+      setKeyVisualState(midi, type === 'on', visualMode);
+
+      // 2. Audio synthesis
+      const shouldPlayAudio =
+        source === 'replay' ||
+        source === 'touch' ||
+        (source === 'midi' && !state.liveAudioMuted);
+
+      if (shouldPlayAudio) {
+        if (type === 'on') {
+          synthNoteOn(midi, velocity);
+        } else {
+          synthNoteOff(midi);
+        }
+      }
+
+      // If this event came from Replay, don't re-record it
+      if (source === 'replay') return;
+
+      // 3. Track active note activity (for auto-pause timer)
+      if (type === 'on') {
+        state.heldNotes.add(midi);
+        state.lastNoteActivityTime = now;
+        state.isAutoPaused = false;
+        dom.autoPauseBadge.classList.add('hidden');
+      } else {
+        state.heldNotes.delete(midi);
+        state.lastNoteActivityTime = now;
+      }
+
+      // 4. Record structured event if recording is active
+      if (state.isRecording) {
+        const timeMs = Math.max(0, Math.round(now - state.recordStartTime));
+        const eventObj = {
+          note: midi,
+          name,
+          velocity,
+          type,
+          timeMs
+        };
+        state.events.push(eventObj);
+
+        if (type === 'on') {
+          state.totalNoteOns++;
+          state.velocitySum += velocity;
+          state.cleanStreak++;
+          appendEventLog(eventObj);
+        }
+
+        updateStatsUI();
+        updateControlButtons();
+      }
+    }
+
+    // =========================================================================
+    // 6. WEB MIDI API CONNECTION & DEVICE SELECTOR
+    // =========================================================================
+    function setMidiStatus(status, text) {
+      dom.midiStatusText.textContent = text;
+      dom.midiStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border';
+
+      if (status === 'connected') {
+        dom.midiStatusBadge.classList.add('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-500/30');
+        dom.midiStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else if (status === 'unsupported') {
+        dom.midiStatusBadge.classList.add('bg-rose-500/15', 'text-rose-300', 'border-rose-500/30');
+        dom.midiStatusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+      } else {
+        dom.midiStatusBadge.classList.add('bg-amber-500/15', 'text-amber-300', 'border-amber-500/30');
+        dom.midiStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      }
+    }
+
+    function onMIDIMessage(event) {
+      const [status, data1, data2] = event.data;
+      const command = status & 0xf0;
+
+      // Note On (0x90) with velocity > 0
+      if (command === 0x90 && data2 > 0) {
+        handleNoteEvent(data1, data2, 'on', 'midi');
+      }
+      // Note Off (0x80) OR Note On with velocity 0
+      else if (command === 0x80 || (command === 0x90 && data2 === 0)) {
+        handleNoteEvent(data1, 0, 'off', 'midi');
+      }
+    }
+
+    function selectMidiInput(inputId) {
+      if (!state.midiAccess) return;
+
+      // Detach old listener
+      if (state.activeInput) {
+        state.activeInput.onmidimessage = null;
+        state.activeInput = null;
+      }
+
+      const input = state.midiAccess.inputs.get(inputId);
+      if (input) {
+        state.activeInput = input;
+        state.activeInput.onmidimessage = onMIDIMessage;
+        setMidiStatus('connected', `Connected: ${input.name || 'MIDI Keyboard'}`);
+      } else {
+        setMidiStatus('waiting', 'No MIDI device selected');
+      }
+    }
+
+    function refreshMidiDeviceList() {
+      if (!state.midiAccess) return;
+      const inputs = Array.from(state.midiAccess.inputs.values());
+      dom.midiDeviceSelect.innerHTML = '';
+
+      if (inputs.length === 0) {
+        dom.midiDeviceSelect.classList.add('hidden');
+        setMidiStatus('waiting', 'Waiting for USB/BT MIDI');
+        return;
+      }
+
+      inputs.forEach((input) => {
+        const opt = document.createElement('option');
+        opt.value = input.id;
+        opt.textContent = input.name || `MIDI Device (${input.id.slice(0, 5)})`;
+        dom.midiDeviceSelect.appendChild(opt);
+      });
+
+      dom.midiDeviceSelect.classList.remove('hidden');
+
+      // Keep existing device if still connected, otherwise pick first
+      const stillExists = state.activeInput && inputs.some((i) => i.id === state.activeInput.id);
+      const targetId = stillExists ? state.activeInput.id : inputs[0].id;
+      dom.midiDeviceSelect.value = targetId;
+      selectMidiInput(targetId);
+    }
+
+    async function connectMIDI() {
+      ensureAudioContext();
+
+      if (!navigator.requestMIDIAccess) {
+        setMidiStatus('unsupported', 'Not Supported');
+        showToast('Web MIDI API is not supported in this browser. Try Chrome or Edge—or tap the on-screen piano keys to test!');
+        return;
+      }
+
+      try {
+        const access = await navigator.requestMIDIAccess({ sysex: false });
+        state.midiAccess = access;
+        refreshMidiDeviceList();
+
+        access.onstatechange = () => {
+          refreshMidiDeviceList();
+        };
+
+        if (access.inputs.size === 0) {
+          showToast('MIDI is ready! Plug in your USB or Bluetooth keyboard and it will appear automatically.');
+        }
+      } catch (err) {
+        setMidiStatus('waiting', 'Permission Denied');
+        showToast('Could not access MIDI devices. You can still play and record using the on-screen piano keyboard.');
+      }
+    }
+
+    dom.connectMidiBtn.addEventListener('click', connectMIDI);
+    dom.midiDeviceSelect.addEventListener('change', (e) => selectMidiInput(e.target.value));
+
+    dom.muteLiveBtn.addEventListener('click', () => {
+      state.liveAudioMuted = !state.liveAudioMuted;
+      dom.muteIcon.textContent = state.liveAudioMuted ? '🔇' : '🔊';
+      dom.muteLabel.textContent = state.liveAudioMuted ? 'Live Audio: Off' : 'Live Audio: On';
+      if (state.liveAudioMuted) stopAllSynthVoices();
+    });
+
+    // =========================================================================
+    // 7. RECORDING, AUTO-PAUSING TIMER & STATS UI
+    // =========================================================================
+    let timerInterval = null;
+
+    function startTimerLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      state.lastTimerTick = performance.now();
+
+      timerInterval = setInterval(() => {
+        if (!state.isRecording) return;
+        const now = performance.now();
+        const delta = now - state.lastTimerTick;
+        state.lastTimerTick = now;
+
+        const timeSinceLastNote = now - state.lastNoteActivityTime;
+        if (state.heldNotes.size === 0 && timeSinceLastNote > AUTO_PAUSE_MS) {
+          if (!state.isAutoPaused) {
+            state.isAutoPaused = true;
+            dom.autoPauseBadge.classList.remove('hidden');
+          }
+        } else {
+          state.isAutoPaused = false;
+          dom.autoPauseBadge.classList.add('hidden');
+          state.activeTimeMs += delta;
+          dom.statActiveTime.textContent = formatTimeSec(state.activeTimeMs);
+        }
+      }, 200);
+    }
+
+    function toggleRecording() {
+      ensureAudioContext();
+
+      if (state.isReplaying) {
+        stopReplay();
+      }
+
+      if (!state.isRecording) {
+        // Start a fresh recording session (or resume)
+        state.isRecording = true;
+        if (state.events.length === 0) {
+          state.recordStartTime = performance.now();
+          state.activeTimeMs = 0;
+          state.totalNoteOns = 0;
+          state.velocitySum = 0;
+          state.cleanStreak = 0;
+        } else {
+          // Continue timeline seamlessly from last event
+          const lastMs = state.events[state.events.length - 1].timeMs;
+          state.recordStartTime = performance.now() - lastMs - 200;
+        }
+
+        state.lastNoteActivityTime = performance.now();
+        startTimerLoop();
+
+        dom.recordBtn.classList.replace('bg-rose-500', 'bg-emerald-500');
+        dom.recordBtn.classList.replace('hover:bg-rose-400', 'hover:bg-emerald-400');
+        dom.recordBtnDot.classList.add('rec-dot');
+        dom.recordBtnLabel.textContent = 'Stop Recording';
+        dom.playbackStatusText.textContent = 'Recording live practice…';
+      } else {
+        // Stop Recording
+        state.isRecording = false;
+        state.isAutoPaused = false;
+        dom.autoPauseBadge.classList.add('hidden');
+        if (timerInterval) clearInterval(timerInterval);
+
+        dom.recordBtn.classList.replace('bg-emerald-500', 'bg-rose-500');
+        dom.recordBtn.classList.replace('hover:bg-emerald-400', 'hover:bg-rose-400');
+        dom.recordBtnDot.classList.remove('rec-dot');
+        dom.recordBtnLabel.textContent = 'Start Recording';
+
+        const dur = getSessionDurationMs();
+        dom.playbackStatusText.textContent = state.events.length > 0 ? 'Session recorded! Ready to replay.' : 'Ready to record or replay';
+        dom.playbackTimeText.textContent = `0:00 / ${formatTimeSec(dur)}`;
+      }
+
+      updateControlButtons();
+    }
+
+    function appendEventLog(ev) {
+      if (dom.emptyLogMessage) {
+        dom.emptyLogMessage.classList.add('hidden');
+      }
+
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5 text-xs sm:text-sm font-mono-num';
+      row.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-bold">${ev.name}</span>
+          <span class="text-gray-300">vel ${ev.velocity}</span>
+        </div>
+        <span class="text-gray-400">${formatOffsetSec(ev.timeMs)}</span>
+      `;
+
+      dom.eventLogList.prepend(row);
+
+      // Keep DOM snappy by displaying the 40 most recent note-on events
+      while (dom.eventLogList.children.length > 41) {
+        dom.eventLogList.lastElementChild.remove();
+      }
+    }
+
+    function updateStatsUI() {
+      dom.statTotalNotes.textContent = state.totalNoteOns;
+      dom.statActiveTime.textContent = formatTimeSec(state.activeTimeMs);
+      dom.statAvgVel.textContent = state.totalNoteOns > 0 ? Math.round(state.velocitySum / state.totalNoteOns) : '--';
+      dom.statStreak.textContent = state.cleanStreak;
+      dom.eventCountLabel.textContent = `${state.events.length} events`;
+    }
+
+    function getSessionDurationMs() {
+      if (state.events.length === 0) return 0;
+      return state.events[state.events.length - 1].timeMs + 350;
+    }
+
+    function updateControlButtons() {
+      const hasEvents = state.events.length > 0;
+      dom.replayBtn.disabled = !hasEvents && !state.isReplaying;
+      dom.clearBtn.disabled = !hasEvents && !state.isRecording;
+      dom.exportBtn.disabled = !hasEvents;
+    }
+
+    dom.recordBtn.addEventListener('click', toggleRecording);
+
+    // =========================================================================
+    // 8. ONE-TAP REPLAY, CLEAR & EXPORT JSON
+    // =========================================================================
+    function startReplay() {
+      if (state.events.length === 0) return;
+      ensureAudioContext();
+
+      if (state.isRecording) {
+        toggleRecording();
+      }
+
+      state.isReplaying = true;
+      state.replayStartTime = performance.now();
+      state.replayDurationMs = getSessionDurationMs();
+
+      dom.replayBtnIcon.textContent = '■';
+      dom.replayBtnLabel.textContent = 'Stop Replay';
+      dom.replayBtn.classList.replace('bg-amber-400', 'bg-rose-500');
+      dom.replayBtn.classList.replace('hover:bg-amber-300', 'hover:bg-rose-400');
+      dom.replayBtn.classList.replace('text-[#451a03]', 'text-white');
+      dom.playbackStatusText.textContent = 'Replaying session…';
+
+      // Schedule every recorded note event
+      state.replayTimers = state.events.map((ev) => {
+        return setTimeout(() => {
+          handleNoteEvent(ev.note, ev.velocity, ev.type, 'replay');
+        }, ev.timeMs);
+      });
+
+      // Animate progress bar smoothly
+      const tickProgress = () => {
+        if (!state.isReplaying) return;
+        const elapsed = performance.now() - state.replayStartTime;
+        const pct = Math.min(100, (elapsed / Math.max(1, state.replayDurationMs)) * 100);
+        dom.playbackProgressBar.style.width = `${pct}%`;
+        dom.playbackTimeText.textContent = `${formatTimeSec(elapsed)} / ${formatTimeSec(state.replayDurationMs)}`;
+
+        if (elapsed >= state.replayDurationMs) {
+          stopReplay();
+        } else {
+          state.replayRafId = requestAnimationFrame(tickProgress);
+        }
+      };
+
+      state.replayRafId = requestAnimationFrame(tickProgress);
+    }
+
+    function stopReplay() {
+      state.isReplaying = false;
+      state.replayTimers.forEach((id) => clearTimeout(id));
+      state.replayTimers = [];
+
+      if (state.replayRafId) {
+        cancelAnimationFrame(state.replayRafId);
+        state.replayRafId = null;
+      }
+
+      stopAllSynthVoices();
+      clearAllKeyHighlights();
+
+      dom.replayBtnIcon.textContent = '▶';
+      dom.replayBtnLabel.textContent = 'Replay Session';
+      dom.replayBtn.classList.replace('bg-rose-500', 'bg-amber-400');
+      dom.replayBtn.classList.replace('hover:bg-rose-400', 'hover:bg-amber-300');
+      dom.replayBtn.classList.replace('text-white', 'text-[#451a03]');
+      dom.playbackProgressBar.style.width = '0%';
+      dom.playbackStatusText.textContent = state.events.length > 0 ? 'Replay complete!' : 'Ready to record or replay';
+      dom.playbackTimeText.textContent = `0:00 / ${formatTimeSec(getSessionDurationMs())}`;
+    }
+
+    dom.replayBtn.addEventListener('click', () => {
+      if (state.isReplaying) {
+        stopReplay();
+      } else {
+        startReplay();
+      }
+    });
+
+    dom.clearBtn.addEventListener('click', () => {
+      if (state.isReplaying) stopReplay();
+      if (state.isRecording) toggleRecording();
+
+      state.events = [];
+      state.activeTimeMs = 0;
+      state.totalNoteOns = 0;
+      state.velocitySum = 0;
+      state.cleanStreak = 0;
+      state.heldNotes.clear();
+      clearAllKeyHighlights();
+
+      dom.eventLogList.innerHTML = '';
+      dom.eventLogList.appendChild(dom.emptyLogMessage);
+      dom.emptyLogMessage.classList.remove('hidden');
+
+      dom.playbackProgressBar.style.width = '0%';
+      dom.playbackStatusText.textContent = 'Ready to record or replay';
+      dom.playbackTimeText.textContent = '0:00 / 0:00';
+
+      updateStatsUI();
+      updateControlButtons();
+    });
+
+    dom.exportBtn.addEventListener('click', () => {
+      if (state.events.length === 0) return;
+
+      const payload = {
+        app: 'Piano Practice Coach',
+        exportedAt: new Date().toISOString(),
+        summary: {
+          totalNotes: state.totalNoteOns,
+          activeTimeMs: Math.round(state.activeTimeMs),
+          avgVelocity: state.totalNoteOns > 0 ? Math.round(state.velocitySum / state.totalNoteOns) : 0,
+          eventCount: state.events.length
+        },
+        events: state.events
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `piano-session-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('Session exported as JSON for parent review!');
+    });
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      buildPianoKeyboard();
+      updateStatsUI();
+      updateControlButtons();
+    });
+  </script>
+</body>
+</html>
